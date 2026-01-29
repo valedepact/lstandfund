@@ -48,6 +48,13 @@ class _MapScreenState extends State<MapScreen> {
                     child: CircleAvatar(
                       radius: 20,
                       backgroundImage: NetworkImage(item.image),
+                      onBackgroundImageError: (exception, stackTrace) {
+                        // Handle image loading error
+                      },
+                      child: item.image.isEmpty ? Icon(
+                        item.type == 'lost' ? Icons.search : Icons.camera_alt,
+                        color: Colors.grey,
+                      ) : null,
                     ),
                   ),
                 ),
@@ -78,6 +85,22 @@ class _MapScreenState extends State<MapScreen> {
                           children: [
                             Text(_hoveredItem!.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                             Text(_hoveredItem!.location, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: _hoveredItem!.type == 'lost' ? Colors.red[100] : Colors.green[100],
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                _hoveredItem!.type.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                  color: _hoveredItem!.type == 'lost' ? Colors.red : Colors.green,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -90,6 +113,73 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
               ),
+            
+            // Map Controls
+            Positioned(
+              top: 50,
+              right: 20,
+              child: Column(
+                children: [
+                  FloatingActionButton.small(
+                    onPressed: () {
+                      // Zoom in functionality
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Zoom in - Feature coming soon!")),
+                      );
+                    },
+                    backgroundColor: Colors.white,
+                    child: const Icon(Icons.add, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 8),
+                  FloatingActionButton.small(
+                    onPressed: () {
+                      // Zoom out functionality
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Zoom out - Feature coming soon!")),
+                      );
+                    },
+                    backgroundColor: Colors.white,
+                    child: const Icon(Icons.remove, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 8),
+                  FloatingActionButton.small(
+                    onPressed: () {
+                      // Center on user location
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Centering on your location...")),
+                      );
+                    },
+                    backgroundColor: const Color(0xFF4F46E5),
+                    child: const Icon(Icons.my_location, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            
+            // Filter Toggle
+            Positioned(
+              top: 50,
+              left: 20,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.filter_list, size: 16, color: Colors.grey),
+                    const SizedBox(width: 4),
+                    Text(
+                      "All Items (${AppData.mockItems.length})",
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         );
       }

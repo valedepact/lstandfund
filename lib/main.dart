@@ -327,7 +327,7 @@ class _MainShellState extends State<MainShell> {
               _navItem(1, Icons.map_outlined, "Map"),
               const SizedBox(width: 56), // Space for FAB
               _navItem(2, Icons.chat_bubble_outline, "Inbox"),
-              _navItem(3, Icons.person_outline, "Me"),
+              _navItem(3, Icons.person_outline, "Profile"),
             ],
           ),
         ),

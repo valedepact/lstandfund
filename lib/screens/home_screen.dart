@@ -19,14 +19,26 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
+    return RefreshIndicator(
+      onRefresh: () async {
+        // Simulate refresh
+        await Future.delayed(const Duration(seconds: 1));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Feed refreshed!")),
+        );
+      },
+      child: CustomScrollView(
+        slivers: [
         SliverAppBar(
           floating: true,
           title: const Text("REUNITE", style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -1)),
           backgroundColor: Colors.transparent,
           elevation: 0,
           actions: [
+            IconButton(
+              onPressed: () => _showSearchDialog(context),
+              icon: const Icon(Icons.search),
+            ),
             IconButton(
               onPressed: () {},
               icon: const Icon(Icons.notifications_none_outlined),
@@ -144,6 +156,7 @@ class HomeScreen extends StatelessWidget {
         
         const SliverToBoxAdapter(child: SizedBox(height: 120)),
       ],
+    ),
     );
   }
 
@@ -352,3 +365,34 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
+  v
+oid _showSearchDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Search Items"),
+        content: const TextField(
+          decoration: InputDecoration(
+            hintText: "Search for lost or found items...",
+            prefixIcon: Icon(Icons.search),
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Search feature coming soon!")),
+              );
+            },
+            child: const Text("Search"),
+          ),
+        ],
+      ),
+    );
+  }
