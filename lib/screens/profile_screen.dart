@@ -89,7 +89,7 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 32),
         
-        // Karma Dashboard
+        // Enhanced Karma Dashboard
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -102,7 +102,7 @@ class ProfileScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text("Karma Points", style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text("Karma Economy", style: TextStyle(fontWeight: FontWeight.bold)),
                   Text(userProfile.karma.toString(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.indigo)),
                 ],
               ),
@@ -112,6 +112,12 @@ class ProfileScreen extends StatelessWidget {
                 backgroundColor: Colors.grey[200],
                 borderRadius: BorderRadius.circular(10),
                 minHeight: 10,
+                valueColor: const AlwaysStoppedAnimation(Color(0xFF4F46E5)),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                "Level up to unlock local merchant discounts",
+                style: TextStyle(fontSize: 10, color: Colors.grey),
               ),
               const SizedBox(height: 16),
               Row(

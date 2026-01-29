@@ -161,11 +161,21 @@ class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
   LostItem? _selectedItem;
   late UserProfile _userProfile;
+  bool _isPatrolActive = false;
 
   @override
   void initState() {
     super.initState();
     _userProfile = widget.currentUser;
+  }
+
+  void _togglePatrol() {
+    setState(() {
+      _isPatrolActive = !_isPatrolActive;
+      if (_isPatrolActive) {
+        _userProfile = _userProfile.copyWith(karma: _userProfile.karma + 10);
+      }
+    });
   }
 
   void _navigateToDetail(LostItem item) {
@@ -211,6 +221,8 @@ class _MainShellState extends State<MainShell> {
           HomeScreen(
             onItemTap: _navigateToDetail,
             userProfile: _userProfile,
+            isPatrolActive: _isPatrolActive,
+            onPatrolToggle: _togglePatrol,
           ),
           MapScreen(onItemTap: _navigateToDetail),
           InboxScreen(notifications: AppData.notifications),

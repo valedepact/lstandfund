@@ -121,3 +121,47 @@ class ProximityAlert {
     );
   }
 }
+
+class ChatMessage {
+  final String id;
+  final String senderId;
+  final String senderName;
+  final String message;
+  final DateTime timestamp;
+  final bool isRead;
+  final String itemId;
+  final String? imageUrl;
+
+  ChatMessage({
+    required this.id,
+    required this.senderId,
+    required this.senderName,
+    required this.message,
+    required this.timestamp,
+    this.isRead = false,
+    required this.itemId,
+    this.imageUrl,
+  });
+
+  ChatMessage copyWith({
+    String? id,
+    String? senderId,
+    String? senderName,
+    String? message,
+    DateTime? timestamp,
+    bool? isRead,
+    String? itemId,
+    String? imageUrl,
+  }) {
+    return ChatMessage(
+      id: id ?? this.id,
+      senderId: senderId ?? this.senderId,
+      senderName: senderName ?? this.senderName,
+      message: message ?? this.message,
+      timestamp: timestamp ?? this.timestamp,
+      isRead: isRead ?? this.isRead,
+      itemId: itemId ?? this.itemId,
+      imageUrl: imageUrl ?? this.imageUrl,
+    );
+  }
+}
