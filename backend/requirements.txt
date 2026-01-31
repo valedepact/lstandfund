@@ -1,0 +1,21 @@
+# Core Framework
+Django==4.2.7
+djangorestframework==3.14.0
+django-cors-headers==4.3.1
+django-filter==23.3
+
+# Image & Data Processing (Requirement 3: AI Matching)
+pillow==11.0.0                  # Fixed 'KeyError: version'
+numpy==2.1.0                    # Python 3.13 compatible
+scikit-learn==1.6.1             # Python 3.13 compatible wheels
+
+# Database & Security
+psycopg2-binary==2.9.10         # Updated to 2.9.10 for Python 3.13 binary support
+python-decouple==3.8
+djangorestframework-simplejwt==5.3.0
+
+# Real-time & Background Tasks
+celery==5.3.4
+redis==5.0.1
+channels==4.0.0                 # For WebSockets/Real-time alerts
+channels-redis==4.1.0
