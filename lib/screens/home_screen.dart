@@ -364,9 +364,8 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-}
-  v
-oid _showSearchDialog(BuildContext context) {
+
+  void _showSearchDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -396,3 +395,4 @@ oid _showSearchDialog(BuildContext context) {
       ),
     );
   }
+}
