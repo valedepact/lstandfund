@@ -63,6 +63,23 @@ python manage.py runserver
 
 ## Database Options
 
+### Supabase (Recommended)
+🚀 **Cloud PostgreSQL with built-in features**
+
+```bash
+# Quick setup with Supabase
+python setup_database.py
+```
+
+📖 **Complete guide**: [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md)
+
+Benefits:
+- ✅ No local PostgreSQL installation needed
+- ✅ Built-in authentication and storage
+- ✅ Real-time subscriptions
+- ✅ Auto-scaling and backups
+- ✅ Free tier available
+
 ### SQLite (Development)
 For quick development, uncomment SQLite configuration in `settings.py`:
 
@@ -75,7 +92,7 @@ DATABASES = {
 }
 ```
 
-### PostgreSQL (Production)
+### PostgreSQL (Local)
 1. Install PostgreSQL
 2. Create database: `createdb reunite_db`
 3. Update `.env` with your credentials
