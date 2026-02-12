@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/app_provider.dart';
 
 class ReportFlowSheet extends StatefulWidget {
   const ReportFlowSheet({super.key});
@@ -49,27 +51,32 @@ class _ReportFlowSheetState extends State<ReportFlowSheet> {
           ),
           
           const Spacer(),
-          SizedBox(
-            width: double.infinity,
-            height: 60,
-            child: ElevatedButton(
-              onPressed: _selectedType != null ? () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => CreateReportScreen(type: _selectedType!),
-                  ),
-                );
-              } : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _selectedType != null ? const Color(0xFF4F46E5) : Colors.grey,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            SizedBox(
+              width: double.infinity,
+              height: 60,
+              child: ElevatedButton(
+                onPressed: _selectedType != null ? () async {
+                  Navigator.pop(context);
+                  final result = await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CreateReportScreen(type: _selectedType!),
+                    ),
+                  );
+                  
+                  // If report was successfully created, refresh the items list
+                  if (result == true && context.mounted) {
+                    context.read<AppProvider>().loadItems();
+                  }
+                } : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _selectedType != null ? const Color(0xFF4F46E5) : Colors.grey,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
+                child: const Text("CONTINUE", style: TextStyle(fontWeight: FontWeight.w900)),
               ),
-              child: const Text("CONTINUE", style: TextStyle(fontWeight: FontWeight.w900)),
-            ),
-          )
+            )
         ],
       ),
     );
@@ -124,19 +131,12 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   final _descriptionController = TextEditingController();
   String _selectedCategory = 'Electronics';
   bool _isLoadingLocation = false;
+  bool _isSubmitting = false;
   String? _currentLocationName;
   double? _latitude;
   double? _longitude;
   
-  final List<String> _categories = [
-    'Electronics',
-    'Pets',
-    'Clothing',
-    'Jewelry',
-    'Documents',
-    'Keys',
-    'Other'
-  ];
+  List<String> _categories = [];
 
   // Common location suggestions for better UX
   final List<String> _locationSuggestions = [
@@ -163,6 +163,18 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   void initState() {
     super.initState();
     _locationController.addListener(_onLocationChanged);
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    final appProvider = context.read<AppProvider>();
+    await appProvider.loadCategories();
+    setState(() {
+      _categories = appProvider.categories;
+      if (_categories.isNotEmpty) {
+        _selectedCategory = _categories.first;
+      }
+    });
   }
 
   void _onLocationChanged() {
@@ -342,25 +354,18 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
               width: double.infinity,
               height: 60,
               child: ElevatedButton(
-                onPressed: () {
-                  // Here you would normally save the report
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${widget.type == 'lost' ? 'Lost' : 'Found'} item report submitted!'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                  Navigator.pop(context);
-                },
+                onPressed: _isSubmitting ? null : _submitReport,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF4F46E5),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 ),
-                child: Text(
-                  'SUBMIT REPORT',
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
+                child: _isSubmitting
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text(
+                        'SUBMIT REPORT',
+                        style: TextStyle(fontWeight: FontWeight.w900),
+                      ),
               ),
             ),
           ],
@@ -577,5 +582,82 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     _locationController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitReport() async {
+    // Validate form
+    if (_titleController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter an item title')),
+      );
+      return;
+    }
+
+    if (_locationController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a location')),
+      );
+      return;
+    }
+
+    if (_descriptionController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a description')),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final appProvider = context.read<AppProvider>();
+      
+      // Use mock coordinates if GPS wasn't used
+      final lat = _latitude ?? 37.7749; // Default to San Francisco
+      final lng = _longitude ?? -122.4194;
+
+      final result = await appProvider.createItem(
+        title: _titleController.text,
+        description: _descriptionController.text,
+        category: _selectedCategory,
+        itemType: widget.type,
+        latitude: lat,
+        longitude: lng,
+        locationName: _locationController.text,
+        karmaReward: 100,
+      );
+
+      if (mounted) {
+        if (result['success']) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${widget.type == 'lost' ? 'Lost' : 'Found'} item report submitted!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.pop(context, true); // Return true to indicate success
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: ${result['error']}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error submitting report: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 }

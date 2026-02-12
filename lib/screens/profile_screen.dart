@@ -1,196 +1,213 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/user_model.dart';
+import '../providers/app_provider.dart';
 import 'admin_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  final UserProfile userProfile;
-  final VoidCallback onVerify;
-  final Function(UserProfile) onProfileUpdate;
-  final VoidCallback? onLogout;
+  final UserProfile? userProfile;
+  final VoidCallback onLogout;
   
   const ProfileScreen({
     super.key, 
     required this.userProfile, 
-    required this.onVerify,
-    required this.onProfileUpdate,
-    this.onLogout,
+    required this.onLogout,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 60, 24, 100),
-      children: [
-        Row(
-          children: [
-            Stack(
+    return Consumer<AppProvider>(
+      builder: (context, appProvider, child) {
+        final profile = userProfile ?? appProvider.userProfile;
+        
+        if (profile == null) {
+          return const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                GestureDetector(
-                  onTap: () => _showProfilePictureOptions(context),
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      image: const DecorationImage(
-                        image: NetworkImage("https://i.pravatar.cc/150?u=me"), 
-                        fit: BoxFit.cover,
-                      ),
-                      border: Border.all(color: Colors.grey[300]!, width: 2),
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(26),
-                        color: Colors.black.withOpacity(0.3),
-                      ),
-                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 24),
-                    ),
-                  ),
-                ),
-                if (userProfile.isVerified)
-                  const Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Icon(Icons.verified, color: Colors.blue, size: 24),
-                  ),
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text("Loading profile..."),
               ],
             ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          userProfile.name, 
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(24, 60, 24, 100),
+          children: [
+            Row(
+              children: [
+                Stack(
+                  children: [
+                    GestureDetector(
+                      onTap: () => _showProfilePictureOptions(context),
+                      child: Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(28),
+                          image: const DecorationImage(
+                            image: NetworkImage("https://i.pravatar.cc/150?u=me"), 
+                            fit: BoxFit.cover,
+                          ),
+                          border: Border.all(color: Colors.grey[300]!, width: 2),
+                        ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(26),
+                            color: Colors.black.withOpacity(0.3),
+                          ),
+                          child: const Icon(Icons.camera_alt, color: Colors.white, size: 24),
                         ),
                       ),
-                      IconButton(
-                        onPressed: () => _editProfile(context),
-                        icon: const Icon(Icons.edit, size: 20),
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.grey[100],
-                          padding: const EdgeInsets.all(8),
-                        ),
+                    ),
+                    if (profile.isVerified)
+                      const Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Icon(Icons.verified, color: Colors.blue, size: 24),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              profile.name, 
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => _editProfile(context, profile),
+                            icon: const Icon(Icons.edit, size: 20),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.grey[100],
+                              padding: const EdgeInsets.all(8),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        "${profile.tier.toUpperCase()} MEMBER", 
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
                       ),
                     ],
                   ),
-                  Text(
-                    "${userProfile.tier.toUpperCase()} MEMBER", 
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            
+            // Enhanced Karma Dashboard
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text("Karma Economy", style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text(profile.karma.toString(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.indigo)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  LinearProgressIndicator(
+                    value: profile.karma / 5000,
+                    backgroundColor: Colors.grey[200],
+                    borderRadius: BorderRadius.circular(10),
+                    minHeight: 10,
+                    valueColor: const AlwaysStoppedAnimation(Color(0xFF4F46E5)),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    "Level up to unlock local merchant discounts",
+                    style: TextStyle(fontSize: 10, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _miniStat("Items Returned", profile.itemsReturned.toString()),
+                      _miniStat("Trust Level", profile.trustLevel),
+                    ],
                   ),
                 ],
               ),
+            ),
+            
+            const SizedBox(height: 32),
+            const Text("Account Settings", style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            
+            if (!profile.isVerified)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ElevatedButton.icon(
+                  onPressed: () => _verifyUser(context, appProvider),
+                  icon: const Icon(Icons.shield_outlined),
+                  label: const Text("Verify Identity for +500 Karma"),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 50),
+                    backgroundColor: Colors.indigo,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                ),
+              ),
+            
+            GestureDetector(
+              onTap: () => _editProfile(context, profile),
+              child: _settingsTile(Icons.person_outline, "Edit Profile", Colors.blue),
+            ),
+            
+            // Admin Access (only show for admin users)
+            if (_isAdminUser(profile))
+              GestureDetector(
+                onTap: () => _openAdminPanel(context, profile),
+                child: _settingsTile(Icons.admin_panel_settings, "Admin Panel", Colors.purple),
+              ),
+            _settingsTile(Icons.verified_user_outlined, "Identity ${profile.isVerified ? 'Verified' : 'Unverified'}", profile.isVerified ? Colors.green : Colors.orange),
+            _settingsTile(Icons.notifications_outlined, "Notification Settings", Colors.blue),
+            _settingsTile(Icons.help_outline, "Help & Support", Colors.grey),
+            GestureDetector(
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text("Logout"),
+                    content: const Text("Are you sure you want to logout?"),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text("Cancel"),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          appProvider.logout();
+                        },
+                        child: const Text("Logout", style: TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              child: _settingsTile(Icons.logout, "Logout", Colors.red),
             ),
           ],
-        ),
-        const SizedBox(height: 32),
-        
-        // Enhanced Karma Dashboard
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(25),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text("Karma Economy", style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text(userProfile.karma.toString(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.indigo)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: userProfile.karma / 5000,
-                backgroundColor: Colors.grey[200],
-                borderRadius: BorderRadius.circular(10),
-                minHeight: 10,
-                valueColor: const AlwaysStoppedAnimation(Color(0xFF4F46E5)),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                "Level up to unlock local merchant discounts",
-                style: TextStyle(fontSize: 10, color: Colors.grey),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _miniStat("Items Returned", userProfile.itemsReturned.toString()),
-                  _miniStat("Trust Level", userProfile.trustLevel),
-                ],
-              ),
-            ],
-          ),
-        ),
-        
-        const SizedBox(height: 32),
-        const Text("Account Settings", style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        
-        if (!userProfile.isVerified)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ElevatedButton.icon(
-              onPressed: onVerify,
-              icon: const Icon(Icons.shield_outlined),
-              label: const Text("Verify Identity for +500 Karma"),
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 50),
-                backgroundColor: Colors.indigo,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-              ),
-            ),
-          ),
-        
-        GestureDetector(
-          onTap: () => _editProfile(context),
-          child: _settingsTile(Icons.person_outline, "Edit Profile", Colors.blue),
-        ),
-        
-        // Admin Access (only show for admin users)
-        if (_isAdminUser())
-          GestureDetector(
-            onTap: () => _openAdminPanel(context),
-            child: _settingsTile(Icons.admin_panel_settings, "Admin Panel", Colors.purple),
-          ),
-        _settingsTile(Icons.verified_user_outlined, "Identity ${userProfile.isVerified ? 'Verified' : 'Unverified'}", userProfile.isVerified ? Colors.green : Colors.orange),
-        _settingsTile(Icons.notifications_outlined, "Notification Settings", Colors.blue),
-        _settingsTile(Icons.help_outline, "Help & Support", Colors.grey),
-        GestureDetector(
-          onTap: () {
-            showDialog(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text("Logout"),
-                content: const Text("Are you sure you want to logout?"),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text("Cancel"),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      onLogout?.call();
-                    },
-                    child: const Text("Logout", style: TextStyle(color: Colors.red)),
-                  ),
-                ],
-              ),
-            );
-          },
-          child: _settingsTile(Icons.logout, "Logout", Colors.red),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -243,33 +260,45 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  void _editProfile(BuildContext context) {
+  void _editProfile(BuildContext context, UserProfile profile) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => EditProfileScreen(
-          userProfile: userProfile,
-          onSave: onProfileUpdate,
+          userProfile: profile,
+          onSave: (updatedProfile) {
+            // TODO: Update profile via API
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Profile update feature coming soon!")),
+            );
+          },
         ),
       ),
     );
   }
 
-  void _openAdminPanel(BuildContext context) {
+  void _openAdminPanel(BuildContext context, UserProfile profile) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => AdminScreen(currentUser: userProfile),
+        builder: (context) => AdminScreen(currentUser: profile),
       ),
     );
   }
 
-  bool _isAdminUser() {
+  void _verifyUser(BuildContext context, AppProvider appProvider) {
+    // TODO: Implement user verification via API
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("User verification feature coming soon!")),
+    );
+  }
+
+  bool _isAdminUser(UserProfile profile) {
     // Check if user is admin based on specific criteria
-    return userProfile.name == "Admin User" || 
-           userProfile.id == "admin1" ||
-           userProfile.karma >= 5000 ||
-           userProfile.tier == "Platinum";
+    return profile.name == "Admin User" || 
+           profile.id == "admin1" ||
+           profile.karma >= 5000 ||
+           profile.tier == "Platinum";
   }
 
   Widget _miniStat(String label, String val) {

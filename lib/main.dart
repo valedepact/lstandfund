@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'dart:ui';
 import 'models/item_model.dart';
 import 'models/user_model.dart';
-import 'data/app_data.dart';
+import 'providers/app_provider.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/map_screen.dart';
@@ -20,19 +21,22 @@ class ReuniteApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Reunite',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF4F46E5),
-          primary: const Color(0xFF4F46E5),
-          surface: const Color(0xFFF8FAFC),
+    return ChangeNotifierProvider(
+      create: (context) => AppProvider(),
+      child: MaterialApp(
+        title: 'Reunite',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF4F46E5),
+            primary: const Color(0xFF4F46E5),
+            surface: const Color(0xFFF8FAFC),
+          ),
+          fontFamily: 'Roboto',
         ),
-        fontFamily: 'Roboto',
+        home: const AuthWrapper(),
       ),
-      home: const AuthWrapper(),
     );
   }
 }
@@ -45,52 +49,29 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  UserProfile? _currentUser;
-  bool _isLoading = true;
-
   @override
   void initState() {
     super.initState();
-    _checkAuthStatus();
-  }
-
-  Future<void> _checkAuthStatus() async {
-    // Simulate checking for saved login state
-    await Future.delayed(const Duration(seconds: 2));
-    
-    // For demo purposes, start with no user (show auth screen)
-    // In a real app, you'd check SharedPreferences or secure storage
-    setState(() {
-      _currentUser = null; // Set to null to show auth screen
-      _isLoading = false;
-    });
-  }
-
-  void _handleLogin(UserProfile user) {
-    setState(() {
-      _currentUser = user;
-    });
-  }
-
-  void _handleLogout() {
-    setState(() {
-      _currentUser = null;
+    // Initialize the app provider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AppProvider>().initialize();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const SplashScreen();
-    }
+    return Consumer<AppProvider>(
+      builder: (context, appProvider, child) {
+        if (appProvider.isLoading) {
+          return const SplashScreen();
+        }
 
-    if (_currentUser == null) {
-      return AuthScreen(onLogin: _handleLogin);
-    }
+        if (!appProvider.isLoggedIn) {
+          return const AuthScreen();
+        }
 
-    return MainShell(
-      currentUser: _currentUser!,
-      onLogout: _handleLogout,
+        return const MainShell();
+      },
     );
   }
 }
@@ -144,14 +125,7 @@ class SplashScreen extends StatelessWidget {
 }
 
 class MainShell extends StatefulWidget {
-  final UserProfile currentUser;
-  final VoidCallback onLogout;
-  
-  const MainShell({
-    super.key, 
-    required this.currentUser,
-    required this.onLogout,
-  });
+  const MainShell({super.key});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -160,21 +134,12 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
   LostItem? _selectedItem;
-  late UserProfile _userProfile;
   bool _isPatrolActive = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _userProfile = widget.currentUser;
-  }
 
   void _togglePatrol() {
     setState(() {
       _isPatrolActive = !_isPatrolActive;
-      if (_isPatrolActive) {
-        _userProfile = _userProfile.copyWith(karma: _userProfile.karma + 10);
-      }
+      // TODO: Call API to toggle patrol status
     });
   }
 
@@ -193,63 +158,52 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  void _verifyUser() {
-    setState(() {
-      _userProfile = _userProfile.copyWith(
-        isVerified: true,
-        karma: _userProfile.karma + 500,
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_selectedItem != null) {
-      return ItemDetailScreen(
-        item: _selectedItem!,
-        onBack: () => setState(() => _selectedItem = null),
-      );
-    }
+    return Consumer<AppProvider>(
+      builder: (context, appProvider, child) {
+        if (_selectedItem != null) {
+          return ItemDetailScreen(
+            item: _selectedItem!,
+            onBack: () => setState(() => _selectedItem = null),
+          );
+        }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
-      extendBody: true,
-      appBar: _currentIndex == 3 ? null : _buildAppBar(),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          HomeScreen(
-            onItemTap: _navigateToDetail,
-            userProfile: _userProfile,
-            isPatrolActive: _isPatrolActive,
-            onPatrolToggle: _togglePatrol,
+        return Scaffold(
+          backgroundColor: const Color(0xFFF9FAFB),
+          extendBody: true,
+          appBar: _currentIndex == 3 ? null : _buildAppBar(appProvider),
+          body: IndexedStack(
+            index: _currentIndex,
+            children: [
+              HomeScreen(
+                onItemTap: _navigateToDetail,
+                userProfile: appProvider.userProfile,
+                isPatrolActive: _isPatrolActive,
+                onPatrolToggle: _togglePatrol,
+              ),
+              MapScreen(onItemTap: _navigateToDetail),
+              InboxScreen(notifications: appProvider.notifications),
+              ProfileScreen(
+                userProfile: appProvider.userProfile,
+                onLogout: () => appProvider.logout(),
+              ),
+            ],
           ),
-          MapScreen(onItemTap: _navigateToDetail),
-          InboxScreen(notifications: AppData.notifications),
-          ProfileScreen(
-            userProfile: _userProfile,
-            onVerify: _verifyUser,
-            onLogout: widget.onLogout,
-            onProfileUpdate: (updatedProfile) {
-              setState(() {
-                _userProfile = updatedProfile;
-              });
-            },
+          bottomNavigationBar: _buildCustomNavBar(appProvider),
+          floatingActionButton: FloatingActionButton(
+            onPressed: _openReportFlow,
+            backgroundColor: const Color(0xFF4F46E5),
+            shape: const CircleBorder(),
+            child: const Icon(Icons.add, color: Colors.white, size: 28),
           ),
-        ],
-      ),
-      bottomNavigationBar: _buildCustomNavBar(),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openReportFlow,
-        backgroundColor: const Color(0xFF4F46E5),
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        );
+      },
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
+  PreferredSizeWidget _buildAppBar(AppProvider appProvider) {
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -280,7 +234,7 @@ class _MainShellState extends State<MainShell> {
               onPressed: () => setState(() => _currentIndex = 2),
               icon: const Icon(Icons.notifications_none_outlined),
             ),
-            if (AppData.notifications.isNotEmpty)
+            if (appProvider.notifications.isNotEmpty)
               Positioned(
                 right: 8,
                 top: 8,
@@ -292,7 +246,7 @@ class _MainShellState extends State<MainShell> {
                   ),
                   constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                   child: Text(
-                    AppData.notifications.length.toString(),
+                    appProvider.notifications.length.toString(),
                     style: const TextStyle(color: Colors.white, fontSize: 10),
                     textAlign: TextAlign.center,
                   ),
@@ -305,7 +259,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildCustomNavBar() {
+  Widget _buildCustomNavBar(AppProvider appProvider) {
     return Container(
       margin: const EdgeInsets.fromLTRB(24, 0, 24, 32),
       height: 80,
@@ -326,7 +280,7 @@ class _MainShellState extends State<MainShell> {
               _navItem(0, Icons.home_filled, "Feed"),
               _navItem(1, Icons.map_outlined, "Map"),
               const SizedBox(width: 56), // Space for FAB
-              _navItem(2, Icons.chat_bubble_outline, "Inbox"),
+              _navItem(2, Icons.chat_bubble_outline, "Inbox", appProvider.notifications.isNotEmpty),
               _navItem(3, Icons.person_outline, "Profile"),
             ],
           ),
@@ -335,7 +289,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _navItem(int index, IconData icon, String label) {
+  Widget _navItem(int index, IconData icon, String label, [bool hasNotification = false]) {
     bool isActive = _currentIndex == index;
     return GestureDetector(
       onTap: () => setState(() => _currentIndex = index),
@@ -346,7 +300,7 @@ class _MainShellState extends State<MainShell> {
           Stack(
             children: [
               Icon(icon, color: isActive ? const Color(0xFF4F46E5) : Colors.grey[400], size: 22),
-              if (index == 2 && AppData.notifications.isNotEmpty)
+              if (hasNotification)
                 Positioned(
                   right: -2,
                   top: -2,

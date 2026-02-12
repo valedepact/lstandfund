@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/item_model.dart';
 import '../models/user_model.dart';
-import '../data/app_data.dart';
+import '../providers/app_provider.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final Function(LostItem) onItemTap;
-  final UserProfile userProfile;
+  final UserProfile? userProfile;
   final bool isPatrolActive;
   final VoidCallback onPatrolToggle;
   
@@ -18,161 +19,204 @@ class HomeScreen extends StatelessWidget {
   });
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Load items when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AppProvider>().loadItems();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        // Simulate refresh
-        await Future.delayed(const Duration(seconds: 1));
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Feed refreshed!")),
-        );
-      },
-      child: CustomScrollView(
-        slivers: [
-        SliverAppBar(
-          floating: true,
-          title: const Text("REUNITE", style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -1)),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          actions: [
-            IconButton(
-              onPressed: () => _showSearchDialog(context),
-              icon: const Icon(Icons.search),
-            ),
-            IconButton(
-              onPressed: () {},
-              icon: const Icon(Icons.notifications_none_outlined),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
+    return Consumer<AppProvider>(
+      builder: (context, appProvider, child) {
+        final userProfile = widget.userProfile ?? appProvider.userProfile;
         
-        // Community Patrol Widget
-        SliverToBoxAdapter(
-          child: Container(
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isPatrolActive 
-                  ? [const Color(0xFF4F46E5), const Color(0xFF7C3AED)]
-                  : [Colors.grey.shade700, Colors.grey.shade500],
-              ),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      "Community Patrol",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    Switch(
-                      value: isPatrolActive,
-                      onChanged: (_) => onPatrolToggle(),
-                      activeColor: Colors.white,
-                    ),
-                  ],
+        return RefreshIndicator(
+          onRefresh: () async {
+            await appProvider.loadItems();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Feed refreshed!")),
+              );
+            }
+          },
+          child: CustomScrollView(
+            slivers: [
+            SliverAppBar(
+              floating: true,
+              title: const Text("REUNITE", style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -1)),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  onPressed: () => _showSearchDialog(context, appProvider),
+                  icon: const Icon(Icons.search),
                 ),
-                Text(
-                  isPatrolActive 
-                    ? "Active: Earning 5 Karma/km for scan awareness."
-                    : "Inactive: Enable to help neighbors as you walk.",
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                IconButton(
+                  onPressed: () {},
+                  icon: const Icon(Icons.notifications_none_outlined),
                 ),
-                if (isPatrolActive) ...[
-                  const SizedBox(height: 12),
-                  const LinearProgressIndicator(
-                    value: 0.6,
-                    backgroundColor: Colors.white24,
-                    valueColor: AlwaysStoppedAnimation(Colors.amber),
-                  ),
-                ],
+                const SizedBox(width: 8),
               ],
             ),
-          ),
-        ),
-        
-        // AI Smart Matches
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+            
+            // Community Patrol Widget
+            SliverToBoxAdapter(
+              child: Container(
+                margin: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: widget.isPatrolActive 
+                      ? [const Color(0xFF4F46E5), const Color(0xFF7C3AED)]
+                      : [Colors.grey.shade700, Colors.grey.shade500],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          "Community Patrol",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
+                        Switch(
+                          value: widget.isPatrolActive,
+                          onChanged: (_) => widget.onPatrolToggle(),
+                          activeColor: Colors.white,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      widget.isPatrolActive 
+                        ? "Active: Earning 5 Karma/km for scan awareness."
+                        : "Inactive: Enable to help neighbors as you walk.",
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                    if (widget.isPatrolActive) ...[
+                      const SizedBox(height: 12),
+                      const LinearProgressIndicator(
+                        value: 0.6,
+                        backgroundColor: Colors.white24,
+                        valueColor: AlwaysStoppedAnimation(Colors.amber),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            
+            // AI Smart Matches
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      "AI SMART MATCHES",
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF4F46E5),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 160,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      itemCount: appProvider.aiMatches.length,
+                      itemBuilder: (context, index) => _buildMatchCard(appProvider.aiMatches[index]),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            // Recent Reports Section
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
                 child: Text(
-                  "AI SMART MATCHES",
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF4F46E5),
+                  "Recent Reports",
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                ),
+              ),
+            ),
+            
+            // Items List
+            if (appProvider.allItems.isEmpty && !appProvider.isLoading)
+              const SliverToBoxAdapter(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Column(
+                      children: [
+                        Icon(Icons.search_off, size: 64, color: Colors.grey),
+                        SizedBox(height: 16),
+                        Text(
+                          "No items found",
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey),
+                        ),
+                        Text(
+                          "Be the first to report a lost or found item!",
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else if (appProvider.isLoading)
+              const SliverToBoxAdapter(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => GestureDetector(
+                      onTap: () => widget.onItemTap(appProvider.allItems[index]),
+                      child: _buildItemCard(appProvider.allItems[index]),
+                    ),
+                    childCount: appProvider.allItems.length,
                   ),
                 ),
               ),
-              SizedBox(
-                height: 160,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: _getAIMatches().length,
-                  itemBuilder: (context, index) => _buildMatchCard(_getAIMatches()[index]),
-                ),
-              ),
-            ],
-          ),
+            
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          ],
         ),
-        
-        // Recent Reports Section
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
-            child: Text(
-              "Recent Reports",
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
-            ),
-          ),
-        ),
-        
-        // Items List
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => GestureDetector(
-                onTap: () => onItemTap(AppData.mockItems[index]),
-                child: _buildItemCard(AppData.mockItems[index]),
-              ),
-              childCount: AppData.mockItems.length,
-            ),
-          ),
-        ),
-        
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
-      ],
-    ),
+        );
+      },
     );
   }
 
-  List<Map<String, dynamic>> _getAIMatches() {
-    return AppData.mockItems
-        .where((item) => item.type == 'found' && item.category == 'Electronics')
-        .map((item) => {
-          'item': item,
-          'confidence': 0.94,
-        })
-        .toList();
-  }
-
-  Widget _buildMatchCard(Map<String, dynamic> match) {
-    final item = match['item'] as LostItem;
-    final confidence = match['confidence'] as double;
+  Widget _buildMatchCard(AIMatch match) {
+    final item = match.item;
+    final confidence = match.confidence;
     
     return Container(
       width: 200,
@@ -194,11 +238,22 @@ class HomeScreen extends StatelessWidget {
           Expanded(
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-              child: Image.network(
-                item.image,
-                width: double.infinity,
-                fit: BoxFit.cover,
-              ),
+              child: item.image.isNotEmpty
+                  ? Image.network(
+                      item.image,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                        );
+                      },
+                    )
+                  : Container(
+                      color: Colors.grey[200],
+                      child: const Icon(Icons.image, color: Colors.grey),
+                    ),
             ),
           ),
           Padding(
@@ -228,7 +283,9 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroCard() {
+  Widget _buildHeroCard(UserProfile? userProfile) {
+    if (userProfile == null) return const SizedBox.shrink();
+    
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -340,7 +397,27 @@ class HomeScreen extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.network(item.image, width: 80, height: 80, fit: BoxFit.cover),
+            child: item.image.isNotEmpty
+                ? Image.network(
+                    item.image,
+                    width: 80,
+                    height: 80,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 80,
+                        height: 80,
+                        color: Colors.grey[200],
+                        child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                      );
+                    },
+                  )
+                : Container(
+                    width: 80,
+                    height: 80,
+                    color: Colors.grey[200],
+                    child: const Icon(Icons.image, color: Colors.grey),
+                  ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -365,13 +442,16 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _showSearchDialog(BuildContext context) {
+  void _showSearchDialog(BuildContext context, AppProvider appProvider) {
+    final searchController = TextEditingController();
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text("Search Items"),
-        content: const TextField(
-          decoration: InputDecoration(
+        content: TextField(
+          controller: searchController,
+          decoration: const InputDecoration(
             hintText: "Search for lost or found items...",
             prefixIcon: Icon(Icons.search),
             border: OutlineInputBorder(),
@@ -383,11 +463,16 @@ class HomeScreen extends StatelessWidget {
             child: const Text("Cancel"),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Search feature coming soon!")),
-              );
+              if (searchController.text.isNotEmpty) {
+                await appProvider.searchItems(searchController.text);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text("Searching for '${searchController.text}'...")),
+                  );
+                }
+              }
             },
             child: const Text("Search"),
           ),
